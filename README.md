@@ -4,21 +4,52 @@ A DeepSeek Harness plugin that queries **JD (京东)** and **Taobao (淘宝)** p
 
 Ships as both an **agent tool** and a **web panel**.
 
-## Why a browser session
+## Prerequisite: cdp-bridge
 
-Both sites render prices client-side and gate results behind login. Fetching the HTML directly returns an empty shell, and plain HTTP requests are rejected. This plugin drives a Chrome instance over CDP, so what it reads is exactly what a logged-in user would see.
+This plugin **requires [cdp-bridge](https://github.com/IndexQAQ/cdp-bridge)** — it does not start a browser itself, and it will not work without a browser that cdp-bridge has launched and that you have logged into.
+
+Both storefronts render prices client-side and gate results behind login. A plain HTTP fetch returns an empty shell. cdp-bridge launches a real Chrome outside the agent sandbox and exposes it over CDP; this plugin talks to that instance.
+
+### 1. Install cdp-bridge
+
+```bash
+git clone https://github.com/IndexQAQ/cdp-bridge.git
+cd cdp-bridge
+```
+
+No dependencies. Node 22+.
+
+### 2. Start the browser
+
+```bash
+node cli.mjs start
+```
+
+This launches a shared Chrome with a remote debugging port (`9222` by default) and a dedicated profile directory.
+
+### 3. Log into the sites you want to query
+
+In the Chrome window cdp-bridge opened, sign in to **JD** and/or **Taobao**. The plugin reuses this session, so leave the browser running — if you close it, price queries will fail until you start it again and log back in.
+
+### 4. Point this plugin at that port
+
+Set `chromePort` in the plugin configuration (see below) to the port cdp-bridge is using. `cdp-bridge` defaults to `9222`; this plugin also defaults to `9222`.
+
+```bash
+node cli.mjs status   # confirm the port and the browser version
+```
 
 ## Features
 
 - **Agent tool `price_search`** — ask for prices in conversation; supports price bounds and per-site or combined queries.
 - **Web panel** — keyword input, JD/Taobao/both switch, min/max price filters, price-sorted results.
-- **Zero credential storage in the default mode** — it reuses a Chrome you already logged into and never reads or persists cookies.
-- **Optional cookie file** — for headless setups; supports a raw `k=v; k=v` string or a CDP-exported JSON array.
+- **Zero credential storage in the default mode** — it reuses the browser you already logged into and never reads or persists cookies.
+- **Optional cookie file** — for setups where you want to inject a saved session instead; supports a raw `k=v; k=v` string or a CDP-exported JSON array.
 
-## Install
+## Install this plugin
 
 ```bash
-dsh plugin --profile <your-profile> add github:<owner>/dsh-price-compare
+dsh plugin --profile <your-profile> add github:IndexQAQ/dsh-price-compare
 ```
 
 Or from a local checkout:
@@ -29,38 +60,26 @@ dsh plugin --profile <your-profile> add ./dsh-price-compare
 
 Then restart DSH so the client bundle loads.
 
-## Prepare a logged-in browser
-
-```bash
-# Windows
-"C:\Program Files\Google\Chrome\Application\chrome.exe" \
-  --remote-debugging-port=9224 \
-  --user-data-dir="%LOCALAPPDATA%\Temp\pc-profile" \
-  --no-first-run
-```
-
-```bash
-# macOS
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --remote-debugging-port=9224 \
-  --user-data-dir="/tmp/pc-profile" \
-  --no-first-run
-```
-
-Log into JD and/or Taobao in that window, leave it running, then query.
-
-> Chrome 136+ refuses to expose a debugging port on the default user-data-dir, so a separate directory is required.
-
 ## Configuration
 
 Set these on the `price-compare` row in your profile's `cordis.patch.yml`:
 
 | Key | Default | Description |
 |---|---|---|
-| `chromePort` | `9224` | CDP port of the logged-in Chrome |
+| `chromePort` | `9222` | CDP port of the browser cdp-bridge started |
 | `cookieFile` | empty | Optional cookie file path |
 | `maxResults` | `30` | Max results per site |
 | `waitMs` | `7000` | Render wait after navigation |
+
+```yaml
+- insert:
+    - id: price-compare
+      name: '@local/price-compare'
+      config:
+        chromePort: 9222
+        maxResults: 30
+        waitMs: 7000
+```
 
 ## Usage
 
@@ -68,7 +87,7 @@ In conversation:
 
 > Check JD prices for wireless mice between 200 and 400 CNY.
 
-Or use the **价格对比 / Price compare** panel in the sidebar.
+Or use the **比价 / Price compare** panel in the sidebar.
 
 ## Limitations
 
@@ -77,6 +96,7 @@ Or use the **价格对比 / Price compare** panel in the sidebar.
 - Unauthenticated queries return incomplete results.
 - Parsing is based on rendered text, so a site redesign can break it.
 - Each query takes roughly 8–15 seconds.
+- The browser must stay running. If you stop cdp-bridge, queries fail until it is started again.
 
 ## License
 

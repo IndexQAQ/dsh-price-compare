@@ -2,7 +2,7 @@
     - id: price-compare
       name: '@local/price-compare'
       config:
-        chromePort: 9224
+        chromePort: 9222
         cookieFile: ''
         maxResults: 30
         waitMs: 7000

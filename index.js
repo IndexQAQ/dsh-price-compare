@@ -288,7 +288,7 @@ async function queryPrice({ site, keyword, minPrice, maxPrice, config }) {
   const s = SITE[site];
   if (!s) throw new Error(`不支持的站点: ${site}（可用: jd, taobao）`);
 
-  const port = config?.chromePort ?? 9224;
+  const port = config?.chromePort ?? 9222;
   const waitMs = config?.waitMs ?? 7000;
   const maxResults = config?.maxResults ?? 30;
   const cookieFile = config?.cookieFile || '';
