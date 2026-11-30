@@ -4,6 +4,8 @@ A DeepSeek Harness plugin that queries **JD (京东)** and **Taobao (淘宝)** p
 
 Ships as both an **agent tool** and a **web panel**.
 
+![The price-compare panel: a search for GPW3 on Taobao, sorted by price](docs/images/panel.png)
+
 ## Prerequisite: cdp-bridge
 
 This plugin **requires [cdp-bridge](https://github.com/IndexQAQ/cdp-bridge)** — it does not start a browser itself, and it will not work without a browser that cdp-bridge has launched and that you have logged into.
@@ -89,6 +91,17 @@ In conversation:
 
 Or use the **比价 / Price compare** panel in the sidebar.
 
+Either way the work is the same: navigate to the storefront's search URL,
+wait for the client to render, scroll to trigger lazy loading, then parse
+titles and prices out of the rendered text and sort by price. The panel just
+calls the plugin's own HTTP endpoint instead of the agent tool.
+
+```json
+{ "site": "taobao", "keyword": "GPW3", "rawItemCount": 48, "returned": 30,
+  "loggedIn": true, "nick": "indexqaq",
+  "items": [ { "price": 2.89, "title": "罗技GPW鼠标防滑贴二代2金刚版…" } ] }
+```
+
 ## Limitations
 
 - Only scrolls the page; it does not click "load more".
@@ -97,6 +110,13 @@ Or use the **比价 / Price compare** panel in the sidebar.
 - Parsing is based on rendered text, so a site redesign can break it.
 - Each query takes roughly 8–15 seconds.
 - The browser must stay running. If you stop cdp-bridge, queries fail until it is started again.
+- **A storefront can rate-limit you.** JD answers a burst of queries with
+  *「抱歉由于访问频繁导致无法搜索」* and no results at all — the plugin reports
+  `0 件` rather than an error. Back off and retry later; there is nothing to
+  fix in the code.
+- **Login status is inferred, not asserted.** It looks for a nickname or known
+  account markers in the rendered page. A site that renames its header can make
+  the panel say *未登录* while queries still work.
 
 ## License
 

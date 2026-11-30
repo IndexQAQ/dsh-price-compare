@@ -186,8 +186,13 @@ async function grab(port, url, waitMs, cookieFile) {
     const nick = await tab.evaluate(
       '(document.querySelector(".nickname")||{}).innerText || (document.querySelector(".site-nav-user")||{}).innerText || ""'
     );
+    // 登录痕迹：页面里出现这些字样，说明会话是有效的。
+    // 单看 loginLinks 不够——未登录和已登录页面都会残留 login.taobao.com 链接。
+    const loggedInMarkers = await tab.evaluate(
+      '["我的淘宝","已买到的宝贝","我的订单","退出登录"].filter(t => document.body && document.body.innerText.includes(t)).length'
+    );
 
-    return { title, text, loginLinks, nick };
+    return { title, text, loginLinks, nick, loggedInMarkers };
   } finally {
     await tab.close();
   }
@@ -318,8 +323,8 @@ async function queryPrice({ site, keyword, minPrice, maxPrice, config }) {
     keyword,
     url,
     pageTitle: raw.title || '',
-    loggedIn: raw.loginLinks === 0,
-    nick: raw.nick || '',
+    loggedIn: Boolean(raw.nick && raw.nick.trim()) || raw.loggedInMarkers > 0,
+    nick: (raw.nick || '').trim(),
     rawItemCount: parsed.total,
     returned: items.length,
     items,
