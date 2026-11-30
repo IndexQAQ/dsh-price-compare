@@ -1,0 +1,8 @@
+- insert:
+    - id: price-compare
+      name: '@local/price-compare'
+      config:
+        chromePort: 9224
+        cookieFile: ''
+        maxResults: 30
+        waitMs: 7000

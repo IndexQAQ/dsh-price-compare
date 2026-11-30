@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Price compare",
+    "description": "Search JD and Taobao product prices through a logged-in browser session, then list the results by price.",
+    "detail": "docs/DETAIL.md"
+  }
+}

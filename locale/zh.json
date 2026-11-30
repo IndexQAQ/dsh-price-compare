@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "比价",
+    "description": "通过已登录的浏览器会话查询京东与淘宝的商品价格，并按价格排列结果。",
+    "detail": "docs/DETAIL.md"
+  }
+}
