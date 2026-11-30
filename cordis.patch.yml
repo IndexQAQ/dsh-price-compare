@@ -3,6 +3,8 @@
       name: '@local/price-compare'
       config:
         chromePort: 9222
-        cookieFile: ''
+        # 指向一个目录时，按站点自动找 <site>.json / <site>.txt。
+        # 留空则只复用浏览器里已登录的会话（更安全，但依赖浏览器登录态）。
+        cookieFile: 'D:/DSH/_tools/_cookies'
         maxResults: 30
         waitMs: 7000
