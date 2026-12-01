@@ -486,13 +486,25 @@ async function queryPrice({ site, keyword, minPrice, maxPrice, config }) {
   const hit = (s.blockedMarkers || []).find((m) => raw.text.includes(m));
   if (hit && raw.domItems.length === 0) {
     const needLogin = /请登录|passport|登录/.test(hit);
+    let cause;
+    if (needLogin) {
+      cause = cookieFile
+        ? `已注入 cookie（成功 ${raw.cookieReport.ok} 条${raw.cookieReport.failed.length ? `，失败 ${raw.cookieReport.failed.length} 条` : ''}），但会话无效——cookie 已过期，请重新登录后导出。`
+        : `当前是「复用浏览器登录态」模式（cookieFile 为空）。请先在端口 ${port} 的 Chrome 里登录${s.name}，或在配置里设置 cookieFile。`;
+    } else if (loggedIn || raw.cookieReport.ok > 0) {
+      // 关键区分：cookie 有效 ≠ 搜索接口放行。
+      // 账号已登录时仍被拦，说明是站点对「搜索」这一个入口限流，重新登录没用。
+      cause =
+        `账号登录态本身是有效的${raw.cookieReport.ok ? `（已注入 cookie ${raw.cookieReport.ok} 条）` : ''}，` +
+        `被限流的是${s.name}的搜索入口，不是登录态。重新登录或换 cookie 都不会改善。`;
+    } else {
+      cause = '页面既没有商品也没有登录态，会话可能已失效。';
+    }
     throw new Error(
       `${s.name}返回的是${needLogin ? '登录墙' : '风控页'}，不是搜索结果。\n` +
         `命中页面文案：${hit}\n` +
-        (cookieFile
-          ? `已注入 cookie（成功 ${raw.cookieReport.ok} 条${raw.cookieReport.failed.length ? `，失败 ${raw.cookieReport.failed.length} 条` : ''}），但会话仍无效——cookie 可能已过期，请重新登录后导出。`
-          : `当前是「复用浏览器登录态」模式（cookieFile 为空）。请先在端口 ${port} 的 Chrome 里登录${s.name}，或在配置里设置 cookieFile。`) +
-        `\n提示：京东搜索风控较严，若持续被拦，可稍等几分钟再试，或改用 cookieFile 模式。`
+        cause +
+        `\n建议：等几分钟再试（限流通常是短时的）；已拿到商品链接的话，直接查单品页比搜索更稳。`
     );
   }
 
