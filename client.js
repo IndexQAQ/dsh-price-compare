@@ -39,7 +39,8 @@ __ModuleLoader__.load({
   color: var(--dsw-alias-text-brand); font-variant-numeric: tabular-nums; }
 .pc-name { flex: 1; font-size: 13px; color: var(--dsw-alias-text-primary); line-height: 1.45; }
 .pc-err { padding: 12px 14px; border-radius: 8px; font-size: 13px;
-  background: var(--dsw-alias-bg-error); color: var(--dsw-alias-text-error); }
+  background: var(--dsw-alias-bg-error); color: var(--dsw-alias-text-error);
+  white-space: pre-line; line-height: 1.65; }
 .pc-empty { padding: 24px; text-align: center; font-size: 13px;
   color: var(--dsw-alias-text-secondary); }
 .pc-hint { font-size: 12px; color: var(--dsw-alias-text-secondary); margin-top: 14px; line-height: 1.6; }
@@ -75,8 +76,15 @@ __ModuleLoader__.load({
             }),
           });
           const j = await r.json();
-          if (!r.ok || j.ok === false) {
-            setError(j.message || j.error || '查询失败');
+          // 部分成功也要展示：查询可能一个站点成功、另一个被风控。
+          // 只要 results 里有内容就渲染结果，失败项由下方的 errors 区单独列出。
+          // 以前这里按 j.ok === false 直接走整页报错，会把另一个站点的结果一并吞掉。
+          const hasResults = Array.isArray(j.results) && j.results.length > 0;
+          if (hasResults) {
+            setData(j);
+            setError('');
+          } else if (!r.ok || j.ok === false) {
+            setError(j.message || j.error || (j.errors && j.errors[0] && j.errors[0].message) || '查询失败');
           } else {
             setData(j);
           }
